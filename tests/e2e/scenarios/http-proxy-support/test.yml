@@ -7,7 +7,7 @@
   vars:
     kubeconfig: kubeconfig
     test_identifier: "HTTPProxySupport"
-    namespace: proxyns
+    namespace: "{{ proxyns_namespace }}"
     kubectl_timeout: 300
     target_user: "skupperuser"
 
@@ -20,7 +20,7 @@
         - name: "[ {{ test_identifier }} - Setup ] Apply namespace configuration"
           kubernetes.core.k8s:
             state: present
-            src: "{{ playbook_dir }}/resources/01-namespace.yaml"
+            definition: "{{ lookup('template', playbook_dir + '/resources/01-namespace.yaml') | from_yaml_all | list }}"
             kubeconfig: "{{ kubeconfig }}"
           register: namespace_result
           when: inventory_hostname == 'proxyns'
@@ -33,9 +33,9 @@
           register: namespace_info
           failed_when: namespace_info.resources | length == 0
           loop:
-            - proxyns
-            - behind-proxy
-            - regular-skupper
+            - "{{ proxyns_namespace }}"
+            - "{{ behind_proxy_namespace }}"
+            - "{{ regular_skupper_namespace }}"
           retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
           delay: "{{ resource_delay_value * RESOURCE_DELAY_MULTIPLIER }}"
           when: inventory_hostname == 'proxyns'
@@ -70,7 +70,7 @@
         - name: "[ {{ test_identifier }} - Phase 1 ] Apply proxy-profile secret for unauthenticated proxy"
           kubernetes.core.k8s:
             state: present
-            src: "{{ playbook_dir }}/resources/behind-proxy/08.03-my-proxy-configuration-unauthenticated.yaml"
+            definition: "{{ lookup('template', playbook_dir + '/resources/behind-proxy/08.03-my-proxy-configuration-unauthenticated.yaml') | from_yaml }}"
             kubeconfig: "{{ kubeconfig }}"
           when: inventory_hostname == 'behind-proxy-skupper'
           
@@ -78,7 +78,7 @@
           kubernetes.core.k8s_info:
             kind: Secret
             name: my-proxy-configuration-unauthenticated
-            namespace: "behind-proxy"
+            namespace: "{{ behind_proxy_namespace }}"
             kubeconfig: "{{ kubeconfig }}"
           register: proxy_profile_secret_result
           failed_when: proxy_profile_secret_result.resources | length == 0
@@ -89,7 +89,7 @@
         - name: "[ {{ test_identifier }} - Phase 1 ] Generate Link from behind-proxy to regular-skupper"
           skupper.v2.token:
             name: "link-from-behind-to-regular-via-unauthenticated-proxy"
-            namespace: "regular-skupper"
+            namespace: "{{ regular_skupper_namespace }}"
             type: link
             kubeconfig: "{{ kubeconfig }}"
           register: link_from_behind_to_regular_via_unauthenticated_proxy_output
@@ -125,7 +125,7 @@
 
         - name: "[ {{ test_identifier }} - Phase 1 ] Apply Link to behind-proxy"
           skupper.v2.resource:
-            namespace: behind-proxy
+            namespace: "{{ behind_proxy_namespace }}"
             path: "/tmp/link-from-behind-to-regular-via-proxy-with-unauthenticated-proxy-profile.yaml"
             kubeconfig: "{{ kubeconfig }}"
           when: inventory_hostname == 'behind-proxy-skupper'
@@ -134,7 +134,7 @@
           kubernetes.core.k8s_info:
             api_version: skupper.io/v2alpha1
             kind: Link
-            namespace: "behind-proxy"
+            namespace: "{{ behind_proxy_namespace }}"
             name: "link-from-behind-to-regular-via-unauthenticated-proxy"
             kubeconfig: "{{ kubeconfig }}"
           register: link_status_p1
@@ -155,7 +155,7 @@
 
         - name: "[ {{ test_identifier }} - Phase 1 ] Retrieve Skupper Router Logs behind proxy"
           kubernetes.core.k8s_log:
-            namespace: "behind-proxy"
+            namespace: "{{ behind_proxy_namespace }}"
             label_selectors:
               - "app.kubernetes.io/name=skupper-router"
             container: router
@@ -174,7 +174,7 @@
 
         - name: "[ {{ test_identifier }} - Phase 1 ] Retrieve Proxy Logs"
           kubernetes.core.k8s_log:
-            namespace: "proxyns"
+            namespace: "{{ proxyns_namespace }}"
             label_selectors:
               - "app=squid"
             container: squid
@@ -218,7 +218,7 @@
             api_version: skupper.io/v2alpha1
             kind: Link
             name: "link-from-behind-to-regular-via-unauthenticated-proxy"
-            namespace: "behind-proxy"
+            namespace: "{{ behind_proxy_namespace }}"
             kubeconfig: "{{ kubeconfig }}"
           when: inventory_hostname == 'behind-proxy-skupper'
 
@@ -226,7 +226,7 @@
           kubernetes.core.k8s_info:
             api_version: skupper.io/v2alpha1
             kind: Link
-            namespace: "behind-proxy"
+            namespace: "{{ behind_proxy_namespace }}"
             name: "link-from-behind-to-regular-via-unauthenticated-proxy"
             kubeconfig: "{{ kubeconfig }}"
           register: deleted_link_info
@@ -240,14 +240,14 @@
             state: absent
             kind: Secret
             name: my-proxy-configuration-unauthenticated
-            namespace: "behind-proxy"
+            namespace: "{{ behind_proxy_namespace }}"
             kubeconfig: "{{ kubeconfig }}"
           when: inventory_hostname == 'behind-proxy-skupper'
 
         - name: "[ {{ test_identifier }} - Transition ] Update Squid ConfigMap to authenticated"
           kubernetes.core.k8s:
             state: present
-            src: "{{ playbook_dir }}/resources/proxyns/02.03-squid-config-authenticated.yaml"
+            definition: "{{ lookup('template', playbook_dir + '/resources/proxyns/02.03-squid-config-authenticated.yaml') | from_yaml }}"
             kubeconfig: "{{ kubeconfig }}"
           when: inventory_hostname == 'proxyns'
 
@@ -255,7 +255,7 @@
           kubernetes.core.k8s:
             state: absent
             kind: Pod
-            namespace: "proxyns"
+            namespace: "{{ proxyns_namespace }}"
             label_selectors:
               - "app=squid"
             kubeconfig: "{{ kubeconfig }}"
@@ -264,7 +264,7 @@
         - name: "[ {{ test_identifier }} - Transition ] Wait for new Squid Pod to be Running and Ready"
           kubernetes.core.k8s_info:
             kind: Pod
-            namespace: "proxyns"
+            namespace: "{{ proxyns_namespace }}"
             label_selectors:
               - "app=squid"
             kubeconfig: "{{ kubeconfig }}"
@@ -285,7 +285,7 @@
         - name: "[ {{ test_identifier }} - Phase 2 ] Apply proxy-profile secret for authenticated proxy"
           kubernetes.core.k8s:
             state: present
-            src: "{{ playbook_dir }}/resources/behind-proxy/08.03-my-proxy-configuration-with-correct-password.yaml"
+            definition: "{{ lookup('template', playbook_dir + '/resources/behind-proxy/08.03-my-proxy-configuration-with-correct-password.yaml') | from_yaml }}"
             kubeconfig: "{{ kubeconfig }}"
           when: inventory_hostname == 'behind-proxy-skupper'
           
@@ -293,7 +293,7 @@
           kubernetes.core.k8s_info:
             kind: Secret
             name: my-proxy-configuration-authenticated
-            namespace: "behind-proxy"
+            namespace: "{{ behind_proxy_namespace }}"
             kubeconfig: "{{ kubeconfig }}"
           register: proxy_profile_secret_result_p2
           failed_when: proxy_profile_secret_result_p2.resources | length == 0
@@ -304,7 +304,7 @@
         - name: "[ {{ test_identifier }} - Phase 2 ] Generate Link from behind-proxy to regular-skupper"
           skupper.v2.token:
             name: "link-from-behind-to-regular-via-authenticated-proxy"
-            namespace: "regular-skupper"
+            namespace: "{{ regular_skupper_namespace }}"
             type: link
             kubeconfig: "{{ kubeconfig }}"
           register: link_from_behind_to_regular_via_authenticated_proxy_output
@@ -340,7 +340,7 @@
 
         - name: "[ {{ test_identifier }} - Phase 2 ] Apply Link to behind-proxy"
           skupper.v2.resource:
-            namespace: behind-proxy
+            namespace: "{{ behind_proxy_namespace }}"
             path: "/tmp/link-from-behind-to-regular-via-proxy-with-authenticated-proxy-profile.yaml"
             kubeconfig: "{{ kubeconfig }}"
           when: inventory_hostname == 'behind-proxy-skupper'
@@ -349,7 +349,7 @@
           kubernetes.core.k8s_info:
             api_version: skupper.io/v2alpha1
             kind: Link
-            namespace: "behind-proxy"
+            namespace: "{{ behind_proxy_namespace }}"
             name: "link-from-behind-to-regular-via-authenticated-proxy"
             kubeconfig: "{{ kubeconfig }}"
           register: link_status_p2
@@ -370,7 +370,7 @@
 
         - name: "[ {{ test_identifier }} - Phase 2 ] Retrieve Skupper Router Logs behind proxy"
           kubernetes.core.k8s_log:
-            namespace: "behind-proxy"
+            namespace: "{{ behind_proxy_namespace }}"
             label_selectors:
               - "app.kubernetes.io/name=skupper-router"
             container: router
@@ -389,7 +389,7 @@
 
         - name: "[ {{ test_identifier }} - Phase 2 ] Wait for authenticated user to appear in proxy logs"
           kubernetes.core.k8s_log:
-            namespace: "proxyns"
+            namespace: "{{ proxyns_namespace }}"
             label_selectors:
               - "app=squid"
             container: squid
@@ -458,7 +458,7 @@
         - name: "[ {{ test_identifier }} - Teardown ] Delete namespaces"
           kubernetes.core.k8s:
             state: absent
-            src: "{{ playbook_dir }}/resources/01-namespace.yaml"
+            definition: "{{ lookup('template', playbook_dir + '/resources/01-namespace.yaml') | from_yaml_all | list }}"
             kubeconfig: "{{ kubeconfig }}"
           register: namespace_delete_result
           run_once: true
@@ -475,9 +475,9 @@
           retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
           delay: "{{ resource_delay_value * RESOURCE_DELAY_MULTIPLIER }}"
           loop:
-            - proxyns
-            - behind-proxy
-            - regular-skupper
+            - "{{ proxyns_namespace }}"
+            - "{{ behind_proxy_namespace }}"
+            - "{{ regular_skupper_namespace }}"
           run_once: true
           when:
             - not skip_teardown | default(false) | bool

@@ -4,7 +4,8 @@
 - name: "[ {{ test_identifier }} ] Apply Squid authentication secret"
   kubernetes.core.k8s:
     state: present
-    src: "{{ playbook_dir }}/resources/proxyns/02.01-squid-auth-secret.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/proxyns/02.01-squid-auth-secret.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: secret_result
 
 - name: "[ {{ test_identifier }} ] Verify secret is created"
@@ -12,6 +13,7 @@
     kind: Secret
     name: squid-auth
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: secret_info
   failed_when: secret_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -20,7 +22,8 @@
 - name: "[ {{ test_identifier }} ] Apply shell authentication helper ConfigMap"
   kubernetes.core.k8s:
     state: present
-    src: "{{ playbook_dir }}/resources/proxyns/02.02-shell-auth-helper.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/proxyns/02.02-shell-auth-helper.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: auth_helper_result
 
 - name: "[ {{ test_identifier }} ] Verify shell auth helper ConfigMap is created"
@@ -28,6 +31,7 @@
     kind: ConfigMap
     name: shell-auth-helper
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: auth_helper_info
   failed_when: auth_helper_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -36,7 +40,8 @@
 - name: "[ {{ test_identifier }} ] Apply Squid configuration ConfigMap"
   kubernetes.core.k8s:
     state: present
-    src: "{{ playbook_dir }}{{ resourcepath }}"
+    definition: "{{ lookup('template', playbook_dir + resourcepath) | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: config_result
 
 - name: "[ {{ test_identifier }} ] Verify Squid config ConfigMap is created"
@@ -44,6 +49,7 @@
     kind: ConfigMap
     name: squid-config
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: config_info
   failed_when: config_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -52,7 +58,8 @@
 - name: "[ {{ test_identifier }} ] Deploy Squid Proxy"
   kubernetes.core.k8s:
     state: present
-    src: "{{ playbook_dir }}/resources/proxyns/02.04-squid-deployment.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/proxyns/02.04-squid-deployment.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: deployment_result
 
 - name: "[ {{ test_identifier }} ] Wait for Squid deployment to be available"
@@ -60,6 +67,7 @@
     kind: Deployment
     name: squid
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: deployment_info
   until: >
     deployment_info.resources | length > 0 and
@@ -78,17 +86,19 @@
     namespace: "{{ namespace }}"
     label_selectors:
       - app=squid
+    kubeconfig: "{{ kubeconfig }}"
   register: pod_info
   failed_when: >
     pod_info.resources | length == 0 or
     pod_info.resources[0].status.phase != 'Running'
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
-  delay: "{{ resource_delay_value * RESOURCE_DELAY_MULTIPLIER }}"  
+  delay: "{{ resource_delay_value * RESOURCE_DELAY_MULTIPLIER }}"
 
 - name: "[ {{ test_identifier }} ] Create the Squid service"
   kubernetes.core.k8s:
     state: present
-    src: "{{ playbook_dir }}/resources/proxyns/02.05-squid-service.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/proxyns/02.05-squid-service.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: service_result
 
 - name: "[ {{ test_identifier }} ] Ensure that the Squid service is created"
@@ -96,6 +106,7 @@
     kind: Service
     name: squid-svc
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: service_info
   failed_when: service_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -106,6 +117,7 @@
     kind: Endpoints
     name: squid-svc
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: endpoints_info
   until: >
     endpoints_info.resources | length > 0 and
@@ -121,14 +133,16 @@
 - name: "[ {{ test_identifier }} ] Apply allow-ingress-from-skupper network policy"
   kubernetes.core.k8s:
     state: present
-    src: "{{ playbook_dir }}/resources/proxyns/02.06-allow-ingress-from-skupper.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/proxyns/02.06-allow-ingress-from-skupper.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: allow_ingress_result
 
 - name: "[ {{ test_identifier }} ] Ensure that the allow-ingress-from-skupper network policy is applied"
   kubernetes.core.k8s_info:
     kind: NetworkPolicy
     name: allow-ingress-from-skupper
-    namespace: proxyns
+    namespace: "{{ proxyns_namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: allow_ingress_info
   failed_when: allow_ingress_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"

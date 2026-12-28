@@ -1,20 +1,20 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: proxyns
+  name: "{{ proxyns_namespace }}"
   labels:
-    name: proxyns
+    name: "{{ proxyns_namespace }}"
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: behind-proxy
+  name: "{{ behind_proxy_namespace }}"
   labels:
-    name: behind-proxy
+    name: "{{ behind_proxy_namespace }}"
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: regular-skupper
+  name: "{{ regular_skupper_namespace }}"
   labels:
-    name: regular-skupper
+    name: "{{ regular_skupper_namespace }}"

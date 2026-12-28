@@ -2,14 +2,16 @@
 - name: "[ {{ test_identifier }} ] Verify if the namespace exists"
   kubernetes.core.k8s_info:
     kind: Namespace
-    name: behind-proxy
+    name: "{{ behind_proxy_namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: namespace_check
   failed_when: false
 
 - name: "[ {{ test_identifier }} ] Delete allow-proxy network policy"
   kubernetes.core.k8s:
     state: absent
-    src: "{{ playbook_dir }}/resources/behind-proxy/06.01-network-policy-allow-proxy.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/behind-proxy/06.01-network-policy-allow-proxy.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: allow_proxy_delete_result
   when: namespace_check.resources | length > 0
 
@@ -17,7 +19,8 @@
   kubernetes.core.k8s_info:
     kind: NetworkPolicy
     name: allow-proxy
-    namespace: behind-proxy
+    namespace: "{{ behind_proxy_namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: allow_proxy_info
   until: allow_proxy_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -27,7 +30,8 @@
 - name: "[ {{ test_identifier }} ] Delete deny-all network policy"
   kubernetes.core.k8s:
     state: absent
-    src: "{{ playbook_dir }}/resources/behind-proxy/06.00-network-policy-deny-all.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/behind-proxy/06.00-network-policy-deny-all.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: deny_all_delete_result
   when: namespace_check.resources | length > 0
 
@@ -35,7 +39,8 @@
   kubernetes.core.k8s_info:
     kind: NetworkPolicy
     name: deny-all
-    namespace: behind-proxy
+    namespace: "{{ behind_proxy_namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: deny_all_info
   until: deny_all_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"

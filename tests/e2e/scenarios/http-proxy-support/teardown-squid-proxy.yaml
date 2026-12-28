@@ -2,7 +2,8 @@
 - name: "[ {{ test_identifier }} ] Delete the Squid service"
   kubernetes.core.k8s:
     state: absent
-    src: "{{ playbook_dir }}/resources/proxyns/02.05-squid-service.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/proxyns/02.05-squid-service.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: squid_service_delete_result
 
 - name: "[ {{ test_identifier }} ] Ensure that the Squid service is deleted"
@@ -10,6 +11,7 @@
     kind: Service
     name: squid-svc
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: squid_service_info
   until: squid_service_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -18,7 +20,8 @@
 - name: "[ {{ test_identifier }} ] Delete Squid deployment"
   kubernetes.core.k8s:
     state: absent
-    src: "{{ playbook_dir }}/resources/proxyns/02.04-squid-deployment.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/proxyns/02.04-squid-deployment.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: squid_deployment_delete_result
 
 - name: "[ {{ test_identifier }} ] Ensure Squid deployment is deleted"
@@ -26,6 +29,7 @@
     kind: Deployment
     name: squid
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: squid_deployment_info
   until: squid_deployment_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -37,6 +41,7 @@
     namespace: "{{ namespace }}"
     label_selectors:
       - app=squid
+    kubeconfig: "{{ kubeconfig }}"
   register: squid_pod_info
   until: squid_pod_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -45,7 +50,8 @@
 - name: "[ {{ test_identifier }} ] Delete shell authentication helper ConfigMap"
   kubernetes.core.k8s:
     state: absent
-    src: "{{ playbook_dir }}/resources/proxyns/02.02-shell-auth-helper.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/proxyns/02.02-shell-auth-helper.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: shell_auth_helper_delete_result
 
 - name: "[ {{ test_identifier }} ] Ensure shell auth helper ConfigMap is deleted"
@@ -53,6 +59,7 @@
     kind: ConfigMap
     name: shell-auth-helper
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: shell_auth_helper_info
   until: shell_auth_helper_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -65,6 +72,7 @@
     kind: ConfigMap
     name: squid-config
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: squid_config_delete_result
 
 - name: "[ {{ test_identifier }} ] Ensure Squid config ConfigMap is deleted"
@@ -72,6 +80,7 @@
     kind: ConfigMap
     name: squid-config
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: squid_config_info
   until: squid_config_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -80,7 +89,8 @@
 - name: "[ {{ test_identifier }} ] Delete Squid authentication secret"
   kubernetes.core.k8s:
     state: absent
-    src: "{{ playbook_dir }}/resources/proxyns/02.01-squid-auth-secret.yaml"
+    definition: "{{ lookup('template', playbook_dir + '/resources/proxyns/02.01-squid-auth-secret.yaml') | from_yaml }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: squid_secret_delete_result
 
 - name: "[ {{ test_identifier }} ] Ensure Squid authentication secret is deleted"
@@ -88,6 +98,7 @@
     kind: Secret
     name: squid-auth
     namespace: "{{ namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
   register: squid_secret_info
   until: squid_secret_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"

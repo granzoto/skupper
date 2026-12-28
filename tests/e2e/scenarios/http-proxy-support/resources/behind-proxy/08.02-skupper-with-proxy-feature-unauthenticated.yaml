@@ -2,4 +2,3 @@ apiVersion: skupper.io/v2alpha1
 kind: Site
 metadata:
   name: skupper-behind-proxy-unauthenticated
-  namespace: behind-proxy

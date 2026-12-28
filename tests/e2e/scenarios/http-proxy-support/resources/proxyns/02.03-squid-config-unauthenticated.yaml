@@ -3,7 +3,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: squid-config
-  namespace: proxyns
+  namespace: "{{ proxyns_namespace }}"
 data:
   squid.conf: |
     # Network ACLs

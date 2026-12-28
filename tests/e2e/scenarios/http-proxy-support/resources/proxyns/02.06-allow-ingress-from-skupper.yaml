@@ -2,7 +2,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-ingress-from-skupper
-  namespace: proxyns # <--- MUST BE APPLIED HERE
+  namespace: "{{ proxyns_namespace }}" # <--- MUST BE APPLIED HERE
 spec:
   podSelector:
     matchLabels:
@@ -13,13 +13,13 @@ spec:
   - from:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: behind-proxy
+          kubernetes.io/metadata.name: "{{ behind_proxy_namespace }}"
       podSelector:
         matchLabels:
           app.kubernetes.io/part-of: skupper
     - namespaceSelector:
         matchLabels:
-          name: behind-proxy
+          name: "{{ behind_proxy_namespace }}"
       podSelector:
         matchLabels:
           app.kubernetes.io/part-of: skupper

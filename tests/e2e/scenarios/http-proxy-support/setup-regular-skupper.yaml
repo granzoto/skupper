@@ -1,7 +1,8 @@
 - name: "[ {{ test_identifier }} ] Deploy regular Skupper Site"
-  kubernetes.core.k8s:
-    state: present
-    src: "{{ playbook_dir }}/resources/regular-skupper/08.00-regular-router-will-receive-connections-skupper.yaml"
+  skupper.v2.resource:
+    path: "{{ playbook_dir }}/resources/regular-skupper/08.00-regular-router-will-receive-connections-skupper.yaml"
+    namespace: "{{ regular_skupper_namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
 
 - name: "[ {{ test_identifier }} ] Verify if the regular Skupper Site and Pods are ready"
   block:
@@ -9,8 +10,9 @@
       kubernetes.core.k8s_info:
         api_version: skupper.io/v2alpha1
         kind: Site
-        namespace: "regular-skupper"
+        namespace: "{{ regular_skupper_namespace }}"
         name: "regular-skupper-receive-connection"
+        kubeconfig: "{{ kubeconfig }}"
       register: regular_skupper_site
       until: >
         regular_skupper_site.resources | length > 0 and
@@ -22,9 +24,10 @@
     - name: "[ {{ test_identifier }} ] Wait for all Skupper pods to be running"
       kubernetes.core.k8s_info:
         kind: Pod
-        namespace: "regular-skupper"
+        namespace: "{{ regular_skupper_namespace }}"
         label_selectors:
           - "app.kubernetes.io/part-of=skupper"
+        kubeconfig: "{{ kubeconfig }}"
       register: regular_skupper_pods
       until: >
         regular_skupper_pods.resources | length > 0 and

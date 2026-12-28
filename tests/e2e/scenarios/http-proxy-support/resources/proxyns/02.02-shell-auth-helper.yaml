@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: shell-auth-helper
-  namespace: proxyns
+  namespace: "{{ proxyns_namespace }}"
 data:
   basic_auth.sh: |
     #!/bin/sh

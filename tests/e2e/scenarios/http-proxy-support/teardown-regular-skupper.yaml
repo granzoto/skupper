@@ -2,15 +2,20 @@
 - name: "[ {{ test_identifier }} ] Delete regular Skupper Site"
   kubernetes.core.k8s:
     state: absent
-    src: "{{ playbook_dir }}/resources/regular-skupper/08.00-regular-router-will-receive-connections-skupper.yaml"
+    api_version: skupper.io/v2alpha1
+    kind: Site
+    namespace: "{{ regular_skupper_namespace }}"
+    name: "regular-skupper-receive-connection"
+    kubeconfig: "{{ kubeconfig }}"
   register: regular_skupper_site_delete_result
 
 - name: "[ {{ test_identifier }} ] Ensure regular Skupper Site is deleted"
   kubernetes.core.k8s_info:
     api_version: skupper.io/v2alpha1
     kind: Site
-    namespace: regular-skupper
-    name: regular-skupper-receive-connection
+    namespace: "{{ regular_skupper_namespace }}"
+    name: "regular-skupper-receive-connection"
+    kubeconfig: "{{ kubeconfig }}"
   register: regular_skupper_site_info
   until: regular_skupper_site_info.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
@@ -19,9 +24,10 @@
 - name: "[ {{ test_identifier }} ] Ensure all Skupper pods are deleted"
   kubernetes.core.k8s_info:
     kind: Pod
-    namespace: regular-skupper
+    namespace: "{{ regular_skupper_namespace }}"
     label_selectors:
       - "app.kubernetes.io/part-of=skupper"
+    kubeconfig: "{{ kubeconfig }}"
   register: regular_skupper_pods
   until: regular_skupper_pods.resources | length == 0
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"

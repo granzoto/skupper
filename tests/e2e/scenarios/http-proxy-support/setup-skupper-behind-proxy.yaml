@@ -1,16 +1,18 @@
 - name: "[ {{ test_identifier }} ] Deploy Skupper Site behind proxy"
-  kubernetes.core.k8s:
-    state: present
-    src: "{{ playbook_dir }}{{ resourcepath }}"
+  skupper.v2.resource:
+    path: "{{ playbook_dir }}{{ resourcepath }}"
+    namespace: "{{ behind_proxy_namespace }}"
+    kubeconfig: "{{ kubeconfig }}"
 
-- name: "[ {{ test_identifier }} ] Verify if the regular Skupper Site and Pods are ready"
+- name: "[ {{ test_identifier }} ] Verify if the Skupper Site and Pods are ready"
   block:
     - name: "[ {{ test_identifier }} ] Wait for Skupper Site to be ready"
       kubernetes.core.k8s_info:
         api_version: skupper.io/v2alpha1
         kind: Site
-        namespace: "behind-proxy"
+        namespace: "{{ behind_proxy_namespace }}"
         name: "{{ skupper_behind_proxy_name }}"
+        kubeconfig: "{{ kubeconfig }}"
       register: behind_proxy_skupper_site
       until: >
         behind_proxy_skupper_site.resources | length > 0 and
@@ -22,9 +24,10 @@
     - name: "[ {{ test_identifier }} ] Wait for all Skupper pods to be running"
       kubernetes.core.k8s_info:
         kind: Pod
-        namespace: "behind-proxy"
+        namespace: "{{ behind_proxy_namespace }}"
         label_selectors:
           - "app.kubernetes.io/part-of=skupper"
+        kubeconfig: "{{ kubeconfig }}"
       register: behind_proxy_skupper_pods
       until: >
         behind_proxy_skupper_pods.resources | length > 0 and

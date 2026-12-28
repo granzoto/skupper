@@ -2,7 +2,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-proxy
-  namespace: behind-proxy
+  namespace: "{{ behind_proxy_namespace }}"
 spec:
   podSelector:
     matchLabels:
@@ -52,10 +52,10 @@ spec:
     to:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: proxyns
+          kubernetes.io/metadata.name: "{{ proxyns_namespace }}"
     - namespaceSelector:
         matchLabels:
-          name: proxyns
+          name: "{{ proxyns_namespace }}"
 
   # 6. Native Skupper ports (AMQPS and Control)
   - ports:
