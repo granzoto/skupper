@@ -237,7 +237,22 @@
 
         # Squid logs a CONNECT tunnel only when it closes. Deleting the Link closes it, so the
         # proof that Phase 1 traffic went through the proxy is checked here, before Squid restarts.
-        - name: "[ {{ test_identifier }} - Transition ] Ensure Phase 1 traffic went through the proxy"
+        - name: "[ {{ test_identifier }} - Transition ] Ensure the Phase 1 Link lists the regular router endpoints"
+          ansible.builtin.assert:
+            that:
+              - link_status_p1.resources[0].spec.endpoints is defined
+              - link_status_p1.resources[0].spec.endpoints | length > 0
+            fail_msg: "Phase 1 Link has no endpoints to match against the Squid CONNECT log."
+          when: inventory_hostname == 'behind-proxy-skupper'
+
+        - name: "[ {{ test_identifier }} - Transition ] Build the expected Squid CONNECT pattern"
+          ansible.builtin.set_fact:
+            phase1_connect_regex: >-
+              TCP_TUNNEL/200 .*CONNECT ({{ link_status_p1.resources[0].spec.endpoints
+              | map(attribute='host') | map('regex_escape') | join('|') }}):
+          when: inventory_hostname == 'behind-proxy-skupper'
+
+        - name: "[ {{ test_identifier }} - Transition ] Ensure Phase 1 traffic went through the proxy to the expected destination"
           kubernetes.core.k8s_log:
             namespace: "{{ proxyns_namespace }}"
             label_selectors:
@@ -245,7 +260,7 @@
             container: squid
             kubeconfig: "{{ kubeconfig }}"
           register: squid_logs_p1_closed
-          until: "'CONNECT' in squid_logs_p1_closed.log and 'TCP_TUNNEL/200' in squid_logs_p1_closed.log"
+          until: squid_logs_p1_closed.log_lines | select('search', phase1_connect_regex) | list | length > 0
           retries: 15
           delay: 3
           when: inventory_hostname == 'behind-proxy-skupper'
