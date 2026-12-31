@@ -24,10 +24,14 @@ data:
     acl SSL_ports port 443
     acl SSL_ports port 5672
     acl SSL_ports port 55672
+    acl SSL_ports port 55671
+    acl SSL_ports port 45671
     acl Safe_ports port 80
     acl Safe_ports port 443
     acl Safe_ports port 5672
     acl Safe_ports port 55672
+    acl Safe_ports port 55671
+    acl Safe_ports port 45671
    
     # ACL for CONNECT
     acl CONNECT method CONNECT
