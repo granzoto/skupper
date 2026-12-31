@@ -10,7 +10,10 @@
 - name: "[ {{ test_identifier }} ] Delete allow-proxy network policy"
   kubernetes.core.k8s:
     state: absent
-    definition: "{{ lookup('template', playbook_dir + '/resources/behind-proxy/06.01-network-policy-allow-proxy.yaml') | from_yaml }}"
+    api_version: networking.k8s.io/v1
+    kind: NetworkPolicy
+    name: allow-proxy
+    namespace: "{{ behind_proxy_namespace }}"
     kubeconfig: "{{ kubeconfig }}"
   register: allow_proxy_delete_result
   when: namespace_check.resources | length > 0

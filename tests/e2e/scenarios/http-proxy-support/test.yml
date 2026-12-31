@@ -235,6 +235,21 @@
           delay: "{{ resource_delay_value * RESOURCE_DELAY_MULTIPLIER }}"
           when: inventory_hostname == 'behind-proxy-skupper'
 
+        # Squid logs a CONNECT tunnel only when it closes. Deleting the Link closes it, so the
+        # proof that Phase 1 traffic went through the proxy is checked here, before Squid restarts.
+        - name: "[ {{ test_identifier }} - Transition ] Ensure Phase 1 traffic went through the proxy"
+          kubernetes.core.k8s_log:
+            namespace: "{{ proxyns_namespace }}"
+            label_selectors:
+              - "app=squid"
+            container: squid
+            kubeconfig: "{{ kubeconfig }}"
+          register: squid_logs_p1_closed
+          until: "'CONNECT' in squid_logs_p1_closed.log and 'TCP_TUNNEL/200' in squid_logs_p1_closed.log"
+          retries: 15
+          delay: 3
+          when: inventory_hostname == 'behind-proxy-skupper'
+
         - name: "[ {{ test_identifier }} - Transition ] Delete Phase 1 unauthenticated proxy secret"
           kubernetes.core.k8s:
             state: absent

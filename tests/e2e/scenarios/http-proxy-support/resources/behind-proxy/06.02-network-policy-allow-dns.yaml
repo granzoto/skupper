@@ -8,12 +8,21 @@ spec:
   policyTypes:
   - Egress
   egress:
-  # Port 53 for cluster DNS (CoreDNS in kube-system or OpenShift DNS)
+  # Cluster DNS only (CoreDNS in kube-system or OpenShift DNS in openshift-dns).
+  # 5353 is the OpenShift DNS pod port behind the service port 53.
   - ports:
     - port: 53
       protocol: UDP
     - port: 53
       protocol: TCP
-  # Node local network interception
-  - to:
-    - namespaceSelector: {}
+    - port: 5353
+      protocol: UDP
+    - port: 5353
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: openshift-dns

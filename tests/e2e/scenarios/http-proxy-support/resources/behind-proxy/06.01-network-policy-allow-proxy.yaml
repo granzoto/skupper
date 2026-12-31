@@ -14,38 +14,23 @@ spec:
   - from:
     - podSelector: {}
   egress:
-  # 1. API SERVER - Open port 443/6443 via IP and system namespaces
+  # 1. API SERVER - Only the actual API server endpoint IPs (see setup-network-policy.yaml)
   - ports:
     - port: 443
       protocol: TCP
     - port: 6443
       protocol: TCP
     to:
+{% for ip in api_server_ips %}
     - ipBlock:
-        cidr: 0.0.0.0/0
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: default
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: kube-system
+        cidr: "{{ ip }}/{{ 128 if ':' in ip else 32 }}"
+{% endfor %}
 
-  # 2. Cluster DNS resolution (CoreDNS in kube-system or OpenShift DNS)
-  - ports:
-    - port: 53
-      protocol: UDP
-    - port: 53
-      protocol: TCP
-
-  # 3. Node local network interception (essential for kube-adaptor proxy resolution)
-  - to:
-    - namespaceSelector: {}
-
-  # 4. Intra-namespace pod communication (Skupper internal traffic)
+  # 2. Intra-namespace pod communication (Skupper internal traffic)
   - to:
     - podSelector: {}
 
-  # 5. Egress to Squid Proxy
+  # 3. Egress to Squid Proxy
   - ports:
     - port: 3128
       protocol: TCP
@@ -57,9 +42,4 @@ spec:
         matchLabels:
           name: "{{ proxyns_namespace }}"
 
-  # 6. Native Skupper ports (AMQPS and Control)
-  - ports:
-    - port: 5671
-      protocol: TCP
-    - port: 8080
-      protocol: TCP
+  # DNS resolution is allowed by the allow-dns policy.

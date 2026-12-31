@@ -25,6 +25,24 @@
   retries: "{{ resource_retry_value * RESOURCE_RETRY_MULTIPLIER }}"
   delay: "{{ resource_delay_value * RESOURCE_DELAY_MULTIPLIER }}"
 
+- name: "[ {{ test_identifier }} ] Get the API server endpoints"
+  kubernetes.core.k8s_info:
+    kind: Endpoints
+    name: kubernetes
+    namespace: default
+    kubeconfig: "{{ kubeconfig }}"
+  register: api_server_endpoints
+  failed_when: >
+    api_server_endpoints.resources | length == 0 or
+    api_server_endpoints.resources[0].subsets is not defined
+
+- name: "[ {{ test_identifier }} ] Compute API server IPs allowed by the egress policy"
+  ansible.builtin.set_fact:
+    api_server_ips: >-
+      {{ api_server_endpoints.resources[0].subsets
+         | map(attribute='addresses') | flatten
+         | map(attribute='ip') | unique | list }}
+
 - name: "[ {{ test_identifier }} ] Apply allow-proxy network policy"
   kubernetes.core.k8s:
     state: present
